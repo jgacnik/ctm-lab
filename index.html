@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chemical transport model lab</title>
+<meta name="claude:search" content="An interactive teaching lab on how a chemical transport model works, laid out like a lab notebook with one task per tab. Students steer wind and rain over a live pollution plume map, find which lab-measured parameter matters most, then calibrate the model against synthetic station observations using bias, RMSE, correlation and FAC2. Covers mercury, benzo[a]pyrene and lead.">
+<style>
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:light;--bg:#ffffff;--ink:#141414;--mut:#5c5c5c;--rule:#d9d9d9;--soft:#f4f4f4;--data:#d9480f}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+::selection{background:var(--ink);color:#fff}
+h1,h2,h3{line-height:1.1;margin:0;font-weight:650;text-wrap:balance}
+h1{font-size:clamp(26px,3.2vw,34px);letter-spacing:-.01em}
+h2{font-size:20px}h3{font-size:16px;margin:28px 0 8px}
+p{margin:0;text-wrap:pretty}
+.wrap{max-width:1180px;margin:auto;padding-inline:max(4vw,16px)}
+header{padding-top:clamp(18px,3vw,32px)}
+.top{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:center;justify-content:space-between}
+.bar{margin-top:16px;border-bottom:1px solid var(--rule)}
+.lede{color:var(--mut);max-width:68ch;margin-top:6px}
+.pol{display:flex;gap:8px;align-items:center;font-size:15px}
+select{font:16px system-ui,sans-serif;min-height:44px;padding:6px 10px;border-radius:6px;border:1px solid var(--ink);background:var(--bg);color:var(--ink)}
+nav{display:flex;flex-wrap:wrap;gap:0 24px}
+nav a{color:var(--mut);text-decoration:none;font-weight:600;padding:12px 0 10px;border-bottom:2px solid transparent;margin-bottom:-1px;min-height:44px}
+nav a[aria-current]{color:var(--ink);border-color:var(--ink)}
+nav a:hover{color:var(--ink)}
+main section{padding-block:24px 48px}
+section[hidden]{display:none}
+.task{padding-bottom:16px;border-bottom:1px solid var(--rule);margin-bottom:24px;max-width:78ch}
+.task h2{margin-bottom:6px}.task h2 span{color:var(--mut);font-weight:500}
+.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:start}
+.mapcol{position:sticky;top:16px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.mapcol{top:0;z-index:2;background:var(--bg);padding-block:8px;border-bottom:1px solid var(--rule)}}
+canvas{width:100%;aspect-ratio:3/2;display:block;border:1px solid var(--rule)}
+.key{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);margin-top:6px}
+.key i{flex:1;max-width:220px;height:8px;background:linear-gradient(90deg,#fff7ef,#ffc59a,#f2711c,#b3360a,#4a1300);border:1px solid var(--rule)}
+label{display:block;font-size:15px;margin-top:14px}
+label b{font-weight:600;float:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:32px;accent-color:var(--ink)}
+.desc{font-size:14px;color:var(--mut);margin-top:-2px}
+button{font:600 15px system-ui,sans-serif;min-height:44px;padding:8px 16px;border-radius:6px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button.pri{background:var(--ink);color:var(--bg)}
+button:hover{background:var(--soft)}button.pri:hover{background:var(--ink);opacity:.88}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.note{font-size:14px;color:var(--mut);margin-top:8px}
+.bars div{display:grid;grid-template-columns:13em minmax(0,1fr) 5.5em;gap:10px;align-items:center;font-size:15px;padding:5px 0;border-bottom:1px solid var(--rule)}
+.bars i{display:block;height:10px;background:var(--ink)}
+.bars span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.tag{font-size:12px;border:1px solid var(--mut);color:var(--mut);border-radius:3px;padding:0 5px;margin-left:6px;vertical-align:2px;font-weight:500}
+details{border-top:1px solid var(--rule);margin-top:28px}
+details[open]{padding-bottom:12px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+textarea{width:100%;min-height:170px;font:14px/1.5 ui-monospace,Consolas,monospace;background:var(--soft);color:var(--ink);border:1px solid var(--rule);border-radius:4px;padding:10px;resize:vertical;margin-top:8px}
+.big{display:flex;flex-wrap:wrap;gap:12px 36px;margin-top:20px}
+.big div{font-size:14px;color:var(--mut)}
+.big strong{display:block;font-size:22px;font-weight:650;color:var(--ink);font-variant-numeric:tabular-nums}
+.wx{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:15px;margin-bottom:12px}
+.wx span{color:var(--mut)}
+.tor div{display:grid;grid-template-columns:15em minmax(0,1fr) 8.5em;gap:10px;align-items:center;font-size:15px;padding:6px 0;border-bottom:1px solid var(--rule)}
+.tor p{position:relative;height:14px;background:linear-gradient(var(--mut),var(--mut)) 50% 0/1px 100% no-repeat}
+.tor i{position:absolute;top:2px;height:10px;background:var(--ink)}
+.tor span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.readout{font-size:15px;margin-top:18px;padding-top:12px;border-top:1px solid var(--rule)}
+.readout strong{display:block;font-size:30px;font-weight:650;font-variant-numeric:tabular-nums}
+.on{font-weight:700;display:block}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{font-weight:600;font-size:14px;color:var(--mut)}
+td.hit{font-weight:700}
+.scroll{overflow-x:auto}
+.charts{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px;margin-top:28px}
+@media(max-width:860px){.charts{grid-template-columns:minmax(0,1fr)}}
+.lg{font-size:14px;color:var(--mut);display:flex;gap:18px;margin-bottom:4px}
+.lg i{display:inline-block;width:18px;height:2px;background:var(--data);vertical-align:4px;margin-right:6px}
+.lg b{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ink);margin-right:6px}
+svg{width:100%;display:block;overflow:visible}
+svg text{font:13px system-ui,sans-serif;fill:var(--mut)}
+.mod{stroke:var(--data);stroke-width:2;fill:none}.scn{stroke:var(--data);stroke-width:1.5;fill:none;stroke-dasharray:4 4}
+.obs{fill:var(--ink)}.ax{stroke:var(--rule)}
+@media(max-width:600px){h1{font-size:24px}.lede{display:none}.task p{font-size:15px}main section{padding-top:16px}.task{margin-bottom:16px;padding-bottom:12px}table{font-size:14px}.bars div{grid-template-columns:7em minmax(0,1fr) 4.8em}.tor div{grid-template-columns:8.5em minmax(0,1fr) 6.5em;font-size:14px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="top"><h1>Chemical transport model lab</h1>
+<label class="pol" for="pol">Pollutant <select id="pol"><option value="Hg">Mercury</option><option value="BaP">Benzo[a]pyrene</option><option value="Pb">Lead</option></select></label></div>
+<p class="lede">A small chemical transport model running in your browser. You have 30 minutes: do the task at the top of each tab, in order.</p>
+<div class="bar"><nav id="tabs" aria-label="Tasks"><a href="#transport">1 Transport</a><a href="#lab">2 Lab values</a><a href="#obs">3 Observations</a></nav></div>
+</div></header>
+
+<main class="wrap">
+<section id="transport">
+<div class="task"><h2>Task 1 <span>· about 8 minutes</span></h2>
+<p>Set <b>Wind from</b> to 255° so the plume points at station B, and compare the station bars. Then set <b>Rain</b> to 2 mm/h and let the mass bars settle. Write down where most of the emitted mass ends up.</p></div>
+<div class="grid">
+<div class="mapcol">
+<canvas id="map" aria-label="Map of the pollution plume with the source and stations A, B and C"></canvas>
+<div class="key"><span id="keyl">Air concentration</span><span>1000× less</span><i></i><span>highest</span></div>
+</div>
+<div>
+<div id="metc"></div>
+<div class="row"><button id="view">Show deposition</button></div>
+<h3 id="sth">Air at the stations now</h3>
+<div class="bars" id="stnow"></div>
+<h3>Where the emitted mass went</h3>
+<div class="bars" id="budget" aria-live="polite"></div>
+<p class="note" id="clock"></p>
+<details><summary>More weather and emission</summary><div id="metx"></div>
+<div class="row"><button id="play">Pause</button><button id="reset">Restart</button></div></details>
+</div>
+</div>
+<details><summary>Going further</summary><p>Compare the air map with the deposition map: rain takes the pollutant out of the air and puts it on the ground. Then switch between pollutants. For which one does most of the mass blow off the map, and what does that mean for a model that covers only one region?</p></details>
+</section>
+
+<section id="lab" hidden>
+<div class="task"><h2>Task 2 <span>· about 10 minutes</span></h2>
+<p>Which single parameter changes the result at station C the most? Is it a <span class="tag">lab</span> measurement, a <span class="tag">field</span> estimate or an <span class="tag">env</span> condition of the atmosphere? Then switch the station to A. Does the answer change?</p></div>
+<div class="wx"><span id="wx"></span><button id="wxdef">Use default weather</button></div>
+<h2>Which parameter matters at <select id="torst" aria-label="Station"><option>A</option><option>B</option><option selected>C</option></select>?</h2>
+<p class="note">Each parameter goes to the low and then the high end of its measured range while the others stay at their defaults. The bars show how much the concentration at the station changes.</p>
+<div class="tor" id="tor"></div>
+<div class="big" id="derived"></div>
+<details><summary>Edit the parameter values yourself</summary>
+<p class="note" id="fname"></p>
+<textarea id="props" spellcheck="false" aria-label="Editable property file"></textarea>
+<div id="psl"></div></details>
+<details><summary>Going further: measurement uncertainty</summary>
+<p>Your lab can afford one new measurement campaign. Which parameter should it measure more precisely to improve predictions at station C? Is the answer the same for another pollutant? The experiment below runs the model 100 times, each time with the <span class="tag">lab</span> and <span class="tag">field</span> values drawn from their plausible ranges.</p>
+<div class="row"><button id="ens">Run uncertainty experiment</button></div>
+<div class="bars" id="ensout"></div></details>
+</section>
+
+<section id="obs" hidden>
+<div class="task"><h2>Task 3 <span>· about 12 minutes</span></h2>
+<p>Move the two sliders until <b>NMB for A + B</b> is within ±10 %. Then press <b>Reveal station C</b>, a station you did not tune on. Does your model still fit there? Write down the NMB at C.</p></div>
+<p class="note" style="max-width:78ch;margin:0 0 20px">These 30 days have changing wind and rain. The observations are <b>synthetic</b>: a hidden "true" model made them, with measurement noise and some background our model leaves out. Real observations come from monitoring networks such as EMEP, stored in the EBAS database. Every parameter except the two sliders stays at its default.</p>
+<div class="grid">
+<div>
+<div id="tunec"></div>
+<p class="readout" id="nmbnow" aria-live="polite"></p>
+<div class="row"><button id="reveal">Reveal station C</button><button id="tdef">Reset to defaults</button></div>
+<p class="note" id="spnote"></p>
+</div>
+<div>
+<div class="scroll"><table>
+<thead><tr><th>Stations</th><th>NMB</th><th>r</th><th>FAC2</th><th>MB</th><th>RMSE</th></tr></thead>
+<tbody id="stats" aria-live="polite"></tbody></table></div>
+<p class="note">NMB: the bias as a percentage of the observed mean, where 0 is ideal. r: correlation, or how well the model follows the ups and downs (1 is perfect). FAC2: share of days where the model is within a factor of 2 of the observation. MB: mean bias, in ng/m³. RMSE: root mean square of the daily errors, in ng/m³, so large misses count extra.</p>
+</div>
+</div>
+<div class="charts">
+<div><div class="lg"><span><i></i>model</span><span><b></b>observed</span></div><div id="tsx"></div></div>
+<div><svg id="sc" aria-label="Model versus observation scatter"></svg><p class="note">Daily means, log scale. Solid line 1:1, dashed lines factor of 2. Station A circles, B squares, C triangles.</p></div>
+</div>
+<details><summary>Going further</summary>
+<p>Find a second, different slider combination that also fits A + B within ±10 %. Does it fit C as well as your first one? When two settings fit equally well but disagree elsewhere, modellers call it equifinality. Which is more dangerous when you advise on cutting emissions: a model with high r but a large bias, or one that fits for the wrong reason? Then test a policy: what happens if emissions are halved?</p>
+<div class="row"><button id="scen">Show −50 % emission scenario</button></div><p id="scenout"></p></details>
+</section>
+</main>
+
+<script>
+{
+const NX=60,NY=40,N=NX*NY,DX=2e4,H=1000,V=DX*DX*H,R=8.314,O3=9.8e11,OH=1e6,TSP=30,FOM=0.3,VDP=1e-3,ICSB=4.82e-5;
+const SRC=[];for(let j=19;j<=21;j++)for(let i=11;i<=13;i++)SRC.push(j*NX+i);
+const ST=[{n:'A',i:19,j:21},{n:'B',i:31,j:15},{n:'C',i:50,j:24}];
+ST.forEach(s=>s.km=Math.round(Math.hypot(s.i-12,s.j-20)*DX/1000));
+const phi=(p,T)=>{const Kp=p.Koa*Math.exp(10644*(1/T-1/283.15))*FOM/10**11.91;return Kp*TSP/(1+Kp*TSP)};
+const SP={
+ Hg:{name:'Mercury',E:10,bg:1.5,sg:.08,file:'Atm_props_EMEP_02x02_Hg.dat, form [Gaseous] (Hg⁰)',key:'vd',truth:{E:1.6,k:.4},
+  note:'Hg⁰ stays in the air for months, so the plume from this source is a small bump on a background of about 1.5 ng/m³ that covers the whole hemisphere. Air concentrations tell you little about local emissions. That is why mercury is modelled globally and why its wet deposition is measured too. In this small model Hg⁰ lasts only about a month, because dry deposition acts on the whole mixed layer.',
+  P:[{id:'kOH',key:'Reaction oxid (OH)',v:8.7e-14,lo:1e-15,hi:3e-13,u:'cm³/molec/s',s:'lab'},
+   {id:'kO3',key:'Reaction oxid (O3)',v:2.1e-18,lo:5e-19,hi:8e-18,u:'cm³/molec/s, Ea 10.36 kJ/mol (assumed units)',s:'lab'},
+   {id:'vd',key:'Vd (dry deposition)',v:3e-4,lo:1e-4,hi:1.5e-3,u:'m/s',s:'field'},
+   {id:'OH',key:'OH concentration',v:1e6,lo:3e5,hi:3e6,u:'molec/cm³',s:'env'}],
+  rates:(p,m)=>({chem:p.kO3*Math.exp(-10360/(R*(m.T+273.15)))*O3+p.kOH*p.OH,dry:p.vd/H,wet:0})},
+ BaP:{name:'Benzo[a]pyrene',E:5,bg:.02,sg:.25,file:'Atm_props_EMEP_02x02_BaP.dat, forms [Gaseous] + [Particulate]',key:'th',truth:{E:1.6,k:3},
+  note:'BaP is partly a gas and partly stuck to particles. Near the source, a higher emission and faster breakdown on particles can cancel each other out. Far from the source they can\'t.',
+  P:[{id:'Koa',key:'Koa (10 °C)',v:8.19e10,lo:2e10,hi:3e11,u:'–, ΔH/R 10644 K',s:'lab'},
+   {id:'kOH',key:'Degradation gas (OH)',v:5e-11,lo:1e-11,hi:1.5e-10,u:'cm³/molec/s',s:'lab'},
+   {id:'th',key:'Half-life particle phase',v:24,lo:2,hi:240,u:'h, heterogeneous O3',s:'lab'},
+   {id:'bcs',key:'BCS coeffs',v:1.61e-5,lo:5e-6,hi:1e-4,u:'1/s at 1 mm/h, exp 0.7',s:'field'}],
+  rates:(p,m)=>{const f=phi(p,m.T+273.15);return{chem:(1-f)*p.kOH*OH+f*Math.LN2/(p.th*3600),dry:f*VDP/H,wet:f*(p.bcs*m.rain**.7+ICSB*m.rain**.8)}}},
+ Pb:{name:'Lead',E:100,bg:.5,sg:.25,file:'Atm_props_EMEP_02x02_Pb.dat, form [Particulate]',key:'bcs',truth:{E:1.6,k:.4},
+  note:'Lead travels on particles and doesn\'t react, so rain decides where it lands. Watch the rainy days: a wrong emission is off every day, while a wrong scavenging coefficient is off mostly when it rains.',
+  P:[{id:'bcs',key:'BCS coeffs',v:1e-4,lo:2e-5,hi:5e-4,u:'1/s at 1 mm/h, exp 0.7',s:'field'},
+   {id:'ics',key:'ICS coeffs',v:3e-4,lo:5e-5,hi:1e-3,u:'1/s at 1 mm/h, exp 0.8',s:'field'},
+   {id:'vd',key:'Vd (effective)',v:1e-3,lo:2e-4,hi:5e-3,u:'m/s',s:'field'}],
+  rates:(p,m)=>({chem:0,dry:p.vd/H,wet:p.bcs*m.rain**.7+p.ics*m.rain**.8})}};
+/* plain names for the UI; the file keys stay in the property file */
+const NAME={kOH:'Reaction with OH',kO3:'Reaction with ozone',vd:'Dry deposition speed',OH:'OH level in the air',Koa:'Stickiness to aerosol (Koa)',th:'Lifetime on particles',bcs:'Rain washout',ics:'Cloud uptake'};
+const DESC={kOH:'Rate of reaction with OH radicals, measured in smog-chamber or flow-tube experiments.',
+ kO3:'Rate of oxidation by ozone, measured in the lab. Strongly temperature dependent.',
+ vd:'Dry deposition velocity: how fast surfaces take it up when it is not raining.',
+ OH:'Typical OH radical level: a condition of the atmosphere, not a property of the chemical.',
+ Koa:'Octanol–air partition coefficient: how strongly it dissolves into organic aerosol. Higher means more on particles.',
+ th:'How long it survives once on a particle. Lab values span two orders of magnitude.',
+ bcs:'Below-cloud scavenging: how fast falling rain washes it out.',
+ ics:'In-cloud scavenging: uptake into cloud droplets that later rain out.'};
+const MET=[{id:'dir',l:'Wind from',u:'°',lo:0,hi:355,st:5,v:270,main:1},{id:'rain',l:'Rain',u:'mm/h',lo:0,hi:5,st:.1,v:0,main:1},
+ {id:'s',l:'Wind speed',u:'m/s',lo:.5,hi:12,st:.5,v:5},{id:'K',l:'Horizontal mixing',u:'m²/s',lo:5e3,hi:1e5,st:5e3,v:2e4},
+ {id:'T',l:'Temperature',u:'°C',lo:-20,hi:35,st:1,v:10},{id:'Ef',l:'Emission',u:'× default',lo:.1,hi:3,st:.1,v:1}];
+
+const $=i=>document.getElementById(i);
+const sci=v=>v===0?'0':(Math.abs(v)>=1e4||Math.abs(v)<1e-2)?v.toExponential(2):String(+v.toPrecision(3));
+const fmt=v=>{if(v===0)return'0';const a=Math.abs(v);return a>=1e5?Math.round(v).toLocaleString('en'):a<1e-3?v.toFixed(Math.min(20,1-Math.floor(Math.log10(a)))):String(+v.toPrecision(3));};
+const num=v=>Math.abs(v)>=1e3?Math.round(v).toLocaleString('en'):fmt(v);
+const dflt=k=>Object.fromEntries(SP[k].P.map(p=>[p.id,p.v]));
+const metDefault=()=>Object.fromEntries(MET.map(q=>[q.id,q.v]));
+let S;
+
+/* ---------- model ---------- */
+function model(sp,p){
+ const C=new Float64Array(N),T=new Float64Array(N),dep=new Float64Array(N);
+ const m={C,dep,emit:0,dry:0,wet:0,chem:0,out:0};
+ m.advance=(sec,met)=>{
+  const k=sp.rates(p,met),kt=k.chem+k.dry+k.wet,a=1/DX,d=met.K/(DX*DX);
+  const dt0=.9/((Math.abs(met.u)+Math.abs(met.v))/DX+4*d);
+  const n=Math.ceil(sec/dt0),dt=sec/n,q=met.E*1e12/86400*dt/V/SRC.length,f=1-Math.exp(-kt*dt);
+  const acc=ST.map(()=>0);
+  for(let s=0;s<n;s++){
+   for(const c of SRC)C[c]+=q;
+   m.emit+=q*SRC.length*V;
+   T.set(C);let out=0;
+   for(let j=0;j<NY;j++)for(let i=0;i<=NX;i++){
+    const L=i>0?C[j*NX+i-1]:0,Rr=i<NX?C[j*NX+i]:0;
+    let F=dt*a*(met.u>0?met.u*L:met.u*Rr);if(i>0&&i<NX)F+=dt*d*(L-Rr);
+    if(i>0)T[j*NX+i-1]-=F;else out-=F;
+    if(i<NX)T[j*NX+i]+=F;else out+=F;}
+   for(let i=0;i<NX;i++)for(let j=0;j<=NY;j++){
+    const U=j>0?C[(j-1)*NX+i]:0,D=j<NY?C[j*NX+i]:0;
+    let F=dt*a*(met.v>0?met.v*U:met.v*D);if(j>0&&j<NY)F+=dt*d*(U-D);
+    if(j>0)T[(j-1)*NX+i]-=F;else out-=F;
+    if(j<NY)T[j*NX+i]+=F;else out+=F;}
+   m.out+=out*V;
+   let lost=0;const wd=kt?(k.dry+k.wet)/kt:0;
+   for(let i=0;i<N;i++){const l=T[i]*f;C[i]=T[i]-l;dep[i]+=l*wd;lost+=l;}
+   lost*=V;if(kt){m.chem+=lost*k.chem/kt;m.dry+=lost*k.dry/kt;m.wet+=lost*k.wet/kt;}
+   ST.forEach((st,x)=>acc[x]+=C[st.j*NX+st.i]);
+  }
+  return acc.map(v=>v/n);
+ };
+ return m;
+}
+const wind=(s,dir)=>{const r=dir*Math.PI/180;return{u:-s*Math.sin(r),v:s*Math.cos(r)}};
+const metNow=()=>{const w=S.met;return{...wind(w.s,w.dir),K:w.K,rain:w.rain,T:w.T,E:SP[S.sp].E*w.Ef}};
+
+/* ---------- tab 1 ---------- */
+let M,play=true,showDep=false,days=0;
+const cv=$('map'),cx=cv.getContext('2d'),off=document.createElement('canvas');off.width=NX;off.height=NY;
+const ox=off.getContext('2d'),img=ox.createImageData(NX,NY);
+const CM=[[255,255,255],[255,247,239],[255,197,154],[242,113,28],[179,54,10],[74,19,0]];
+const cmap=t=>{if(t<=0)return CM[0];t=Math.min(1,t)*(CM.length-2)+1;const i=Math.min(CM.length-2,Math.floor(t)),f=t-i;return CM[i].map((c,k)=>c+(CM[i+1][k]-c)*f)};
+function resetSim(){M=model(SP[S.sp],S.p[S.sp]);days=0;}
+function draw(){if(!M)return;
+ const F=showDep?M.dep:M.C;let mx=0;for(const v of F)mx=Math.max(mx,v);
+ for(let i=0;i<N;i++){const t=mx>0&&F[i]>0?1+Math.log10(F[i]/mx)/3:0,c=cmap(t);img.data.set([c[0],c[1],c[2],255],i*4);}
+ ox.putImageData(img,0,0);
+ const w=cv.clientWidth,dpr=devicePixelRatio||1;if(cv.width!==Math.round(w*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(w*dpr*2/3);}
+ const sx=cv.width/NX,ink='#141414';cx.imageSmoothingEnabled=true;cx.drawImage(off,0,0,cv.width,cv.height);
+ cx.font=`600 ${Math.round(13*dpr)}px system-ui,sans-serif`;cx.textBaseline='middle';
+ cx.strokeStyle=ink;cx.lineWidth=1.5*dpr;cx.setLineDash([4*dpr,3*dpr]);cx.strokeRect(11*sx,19*sx,3*sx,3*sx);cx.setLineDash([]);
+ cx.fillStyle=ink;cx.fillText('source',11*sx,18.2*sx);
+ for(const s of ST){const x=(s.i+.5)*sx,y=(s.j+.5)*sx;cx.beginPath();cx.arc(x,y,9*dpr,0,7);cx.fillStyle='#fff';cx.fill();cx.strokeStyle=ink;cx.stroke();cx.fillStyle=ink;cx.textAlign='center';cx.fillText(s.n,x,y+dpr);}
+ cx.textAlign='left';
+ const {u,v}=wind(1,S.met.dir),ax=3*sx,ay=3*sx,L=1.8*sx;
+ cx.strokeStyle=ink;cx.lineWidth=2*dpr;cx.beginPath();cx.moveTo(ax-u*L/2,ay-v*L/2);cx.lineTo(ax+u*L/2,ay+v*L/2);cx.stroke();
+ cx.beginPath();cx.arc(ax+u*L/2,ay+v*L/2,3*dpr,0,7);cx.fillStyle=ink;cx.fill();
+ cx.fillText(`wind ${S.met.s} m/s`,ax+1.4*sx,ay);
+ cx.fillRect(NX*sx-12*sx,NY*sx-2*sx,10*sx,2*dpr);cx.fillText('200 km',NX*sx-12*sx,NY*sx-3*sx);
+ const vals=ST.map(s=>F[s.j*NX+s.i]),vm=Math.max(...vals)||1;
+ $('stnow').innerHTML=ST.map((s,x)=>`<div><span>${s.n} · ${s.km} km</span><i style="width:${(100*vals[x]/vm).toFixed(1)}%"></i><span>${Math.round(100*vals[x]/vm)} %</span></div>`).join('')
+  +`<p class="note">Share of the highest station. ${showDep?'Deposition':'Air concentration'} at ${ST.map((s,x)=>`${s.n}: ${fmt(vals[x])}`).join(', ')} ${showDep?'(relative units)':'ng/m³ above background'}.</p>`;
+ const E=M.emit||1,air=[...M.C].reduce((a,b)=>a+b,0)*V;
+ const rows=[['Still in the air',air],['Dry deposited',M.dry],['Washed out by rain',M.wet],['Broken down chemically',M.chem],['Blown off the map',M.out]];
+ $('budget').innerHTML=rows.map(([l,v])=>`<div><span>${l}</span><i style="width:${(100*v/E).toFixed(1)}%"></i><span>${(100*v/E).toFixed(0)} %</span></div>`).join('');
+ $('clock').textContent=`${days.toFixed(1)} days simulated since your last change, ${num(M.emit*1e-12)} kg emitted. The map leaves out the regional background of ${SP[S.sp].bg} ng/m³.`;
+}
+function loop(){if(play&&!$('transport').hidden){M.advance(7200,metNow());days+=1/12;draw();}requestAnimationFrame(loop);}
+
+/* ---------- tab 2 ---------- */
+const toS=(q,v)=>Math.log(v/q.lo)/Math.log(q.hi/q.lo)*1000,fromS=(q,s)=>q.lo*(q.hi/q.lo)**(s/1000);
+function propsText(){const sp=SP[S.sp],p=S.p[S.sp];
+ return `! Property file (teaching subset)\n! Default values from the GLEMOS model: ${sp.file}\n`+sp.P.map(q=>`${(q.key+':').padEnd(28)}${sci(p[q.id])}\t! ${q.u} [${q.s}]`).join('\n');}
+function renderLab(keepText){const sp=SP[S.sp],p=S.p[S.sp];
+ $('fname').textContent='Edit the text or move the sliders; each updates the other. The tags show where a value comes from: lab means measured in a laboratory, field means estimated from field campaigns, env means a condition of the atmosphere.';
+ if(!keepText)$('props').value=propsText();
+ $('psl').innerHTML=sp.P.map(q=>`<label for="p-${q.id}">${NAME[q.id]}<span class="tag">${q.s}</span><b>${sci(p[q.id])}</b></label><input type="range" id="p-${q.id}" min="0" max="1000" step="10" value="${toS(q,p[q.id])}" aria-describedby="d-${q.id}"><p class="desc" id="d-${q.id}">${DESC[q.id]}</p>`).join('')
+  +`<div class="row"><button id="pdef">Reset to defaults</button></div>`;
+ derived();}
+function derived(){const sp=SP[S.sp],p=S.p[S.sp],m=metNow(),k=sp.rates(p,m),kt=k.chem+k.dry+k.wet;
+ const tau=kt?1/kt:Infinity,tl=tau/86400,d=S.met.s*tau/1000;
+ const items=[['Lifetime in the air',isFinite(tau)?(tl>=1?fmt(tl)+' days':fmt(tau/3600)+' hours'):'no removal'],['Distance before 63 % is lost',isFinite(d)?num(Math.round(d))+' km':'no limit']];
+ if(S.sp==='BaP')items.push(['On particles',Math.round(100*phi(p,m.T+273.15))+' %']);
+ if(kt)items.push(['Removed by',[['chemistry',k.chem],['dry',k.dry],['rain',k.wet]].filter(x=>x[1]>0).map(([l,v])=>`${l} ${Math.round(100*v/kt)} %`).join(', ')]);
+ $('derived').innerHTML=items.map(([l,v])=>`<div>${l}<strong>${v}</strong></div>`).join('');
+ const w=S.met,dm=metDefault(),isDef=MET.every(q=>w[q.id]===dm[q.id]);
+ $('wx').textContent=`Weather from tab 1: wind from ${w.dir}° at ${w.s} m/s, rain ${w.rain} mm/h, ${w.T} °C${isDef?' (the defaults)':''}.`;
+ $('wxdef').hidden=isDef;}
+function steady(p){const m=model(SP[S.sp],p);m.advance(4*86400,metNow());return ST.map(s=>m.C[s.j*NX+s.i]);}
+function pct(a,q){const s=[...a].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(q*s.length))];}
+function runEns(){const sp=SP[S.sp],p0=S.p[S.sp],res=[];let seed=rng(3);
+ for(let r=0;r<100;r++){const p={...p0};for(const q of sp.P)if(q.s!=='env')p[q.id]=q.lo*(q.hi/q.lo)**seed();res.push(steady(p));}
+ const nom=steady(p0),st=ST.map((s,x)=>{const a=res.map(r=>r[x]);return{s,m:pct(a,.5),lo:pct(a,.05),hi:pct(a,.95),n:nom[x]}});
+ const mxr=Math.max(...st.map(o=>Math.log(o.hi/Math.max(o.lo,1e-30))));
+ $('ensout').innerHTML=st.map(o=>{const r=o.hi/Math.max(o.lo,1e-30);return `<div><span>Station ${o.s.n} · ${o.s.km} km</span><i style="width:${(100*Math.log(r)/mxr).toFixed(1)}%"></i><span>× ${num(r)}</span></div>`}).join('')
+  +`<p class="note">Bars show how much the 100 runs disagree: the 95th percentile divided by the 5th. Median at A, B, C: ${st.map(o=>fmt(o.m)).join(', ')} ng/m³ (defaults give ${st.map(o=>fmt(o.n)).join(', ')}).</p>`;}
+function runTor(){const sp=SP[S.sp],p0=S.p[S.sp],x=$('torst').value.charCodeAt(0)-65,n=steady(p0)[x];
+ const rows=sp.P.map(q=>{const a=steady({...p0,[q.id]:q.lo})[x],b=steady({...p0,[q.id]:q.hi})[x];return{q,a:100*(a/n-1),b:100*(b/n-1)}});
+ const mx=Math.max(10,...rows.flatMap(r=>[Math.abs(r.a),Math.abs(r.b)]));
+ $('tor').innerHTML=rows.sort((r,s)=>Math.abs(s.b-s.a)-Math.abs(r.b-r.a)).map(r=>{const l=Math.min(r.a,r.b),h=Math.max(r.a,r.b);
+  return `<div><span>${NAME[r.q.id]}<span class="tag">${r.q.s}</span></span><p><i style="left:${50+50*l/mx}%;width:${Math.max(.5,50*(h-l)/mx)}%"></i></p><span>${l>=0?'+':''}${num(Math.round(l))} to ${h>=0?'+':''}${num(Math.round(h))} %</span></div>`}).join('');}
+
+/* ---------- tab 3 ---------- */
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const EP=(()=>{const r=rng(7),o=[];let dir=270;for(let d=0;d<33;d++){dir=270+.6*(dir-270)+(r()-.5)*110;
+ o.push({...wind(2.5+r()*6.5,dir),K:2e4,rain:r()<.35?.2+r()*2:0,T:10+6*Math.sin(d/5)+(r()-.5)*4});}return o})();
+function episode(k,p,Ef){const sp=SP[k],m=model(sp,p),out=ST.map(()=>[]);
+ EP.forEach((w,d)=>{const a=m.advance(86400,{...w,E:sp.E*Ef});if(d>=3)a.forEach((v,x)=>out[x].push(v));});return out;}
+const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
+const OBS={};
+function obsFor(k){if(OBS[k])return OBS[k];const sp=SP[k],p=dflt(k);p[sp.key]*=sp.truth.k;
+ const r=rng(11),g=()=>Math.sqrt(-2*Math.log(r()+1e-12))*Math.cos(2*Math.PI*r()),e=episode(k,p,sp.truth.E);
+ const z=e.map(a=>a.map(()=>Math.exp(sp.sg*g()))),zm=avg(z.flat());
+ return OBS[k]=e.map((a,x)=>a.map((v,i)=>(v+sp.bg*1.12)*z[x][i]/zm));}
+function stats(m,o){const n=m.length,so=o.reduce((a,b)=>a+b,0),sm=m.reduce((a,b)=>a+b,0),mo=so/n,mm=sm/n;
+ let se=0,c=0,vo=0,vm=0,f=0;for(let i=0;i<n;i++){se+=(m[i]-o[i])**2;c+=(m[i]-mm)*(o[i]-mo);vo+=(o[i]-mo)**2;vm+=(m[i]-mm)**2;const q=m[i]/o[i];if(q>=.5&&q<=2)f++;}
+ return[(sm-so)/n,(sm-so)/so,Math.sqrt(se/n),c/Math.sqrt(vo*vm),f/n];}
+let RUN=null;
+const EQ={lo:.25,hi:4};
+function renderTune(){const sp=SP[S.sp],t=S.tune[S.sp],q=sp.P.find(q=>q.id===sp.key);
+ $('tunec').innerHTML=`<h2>Calibrate</h2>
+ <label for="t-E">Emission inventory<b>× ${fmt(t.E)}</b></label><input type="range" id="t-E" min="0" max="1000" step="10" value="${toS(EQ,t.E)}">
+ <label for="t-k">${NAME[q.id]}<span class="tag">${q.s}</span><b>${sci(t.k)} ${q.u.split(',')[0]}</b></label><input type="range" id="t-k" min="0" max="1000" step="10" value="${toS(q,t.k)}">`;
+ $('spnote').textContent=sp.note;}
+function runObs(){const sp=SP[S.sp],t=S.tune[S.sp],p={...dflt(S.sp),[sp.key]:t.k};
+ const add=a=>a.map(r=>r.map(v=>v+sp.bg));
+ RUN={m:add(episode(S.sp,p,t.E)),o:obsFor(S.sp),s:S.scen?add(episode(S.sp,p,t.E*.5)):null};drawObs();}
+function drawObs(){if(!RUN)return;const {m,o,s}=RUN,rv=S.reveal;
+ const cal=stats([...m[0],...m[1]],[...o[0],...o[1]]),val=stats(m[2],o[2]),hit=Math.abs(cal[1])<=.1;
+ const row=(l,a,h)=>`<tr><td>${l}</td><td class="${h?'hit':''}">${(100*a[1]).toFixed(0)} %${h?' on target':''}</td><td>${a[3].toFixed(2)}</td><td>${(100*a[4]).toFixed(0)} %</td><td>${fmt(a[0])}</td><td>${fmt(a[2])}</td></tr>`;
+ $('stats').innerHTML=row('A + B (calibration)',cal,hit)+(rv?row('C (independent test)',val,Math.abs(val[1])<=.1):'<tr><td>C (independent test)</td><td colspan="5" style="text-align:left">hidden until you reveal it</td></tr>');
+ $('nmbnow').innerHTML=`NMB for A + B<strong>${(100*cal[1]).toFixed(0)} %</strong>${hit?'<span class="on">On target: within ±10 %.</span>':'Target: within ±10 %.'}${rv?` C: <b>${(100*val[1]).toFixed(0)} %</b>.`:''}`;
+ const rb=$('reveal');rb.textContent=rv?'Hide station C':'Reveal station C';rb.classList.toggle('pri',hit&&!rv);
+ $('scen').textContent=s?'Hide scenario':'Show −50 % emission scenario';
+ $('scenout').innerHTML=s?'<b>Emissions halved:</b> mean concentration changes by '+ST.map((st,x)=>`${st.n} ${Math.round(100*(avg(s[x])/avg(m[x])-1))} %`).join(', ')+'. Why not −50 %?':'';
+ $('tsx').innerHTML=ST.map(st=>`<svg id="ts${st.n}" aria-label="Time series station ${st.n}"></svg>`).join('');
+ ST.forEach((st,x)=>ts($('ts'+st.n),st,o[x],m[x],s&&s[x],x<2||rv));
+ scatter($('sc'),m,o,rv);}
+function ts(svg,st,o,m,s,show){const w=svg.clientWidth||600,h=138,pl=48,n=m.length;svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.style.height=h+'px';
+ const mx=Math.max(...m,...(show?o:[]),...(s||[]))*1.08,X=i=>pl+i*(w-pl-6)/(n-1),Y=v=>h-22-v/mx*(h-40);
+ const pa=a=>a.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('');
+ svg.innerHTML=`<line class="ax" x1="${pl}" x2="${w}" y1="${h-22}" y2="${h-22}"/><text x="${pl}" y="12" style="fill:var(--ink);font-weight:600">Station ${st.n} · ${st.km} km</text><text x="0" y="${Y(mx/1.08)+4}">${fmt(mx/1.08)}</text><text x="0" y="${h-18}">ng/m³</text><text x="${pl}" y="${h-4}">day 1</text><text x="${w-48}" y="${h-4}">day ${n}</text>`
+  +(s?`<path class="scn" d="${pa(s)}"/>`:'')+`<path class="mod" d="${pa(m)}"/>`
+  +(show?o.map((v,i)=>`<circle class="obs" cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="2.6"/>`).join(''):`<text x="${w/2-70}" y="${h/2}">observations hidden</text>`);}
+function scatter(svg,m,o,rv){const w=Math.min(svg.clientWidth||300,420),h=w,p=36;svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.style.height=h+'px';svg.style.maxWidth='420px';
+ const ks=rv?[0,1,2]:[0,1],all=ks.flatMap(k=>[...m[k],...o[k]]),lo=Math.log10(Math.min(...all)/1.3),hi=Math.log10(Math.max(...all)*1.3);
+ const X=v=>p+(Math.log10(v)-lo)/(hi-lo)*(w-p-6),Y=v=>h-p-(Math.log10(v)-lo)/(hi-lo)*(h-p-6),a=10**lo,b=10**hi;
+ const ln=(f,c)=>`<line class="ax" ${c||''} x1="${X(a)}" y1="${Y(a*f)}" x2="${X(b)}" y2="${Y(b*f)}"/>`;
+ const mk=(k,x,y)=>(x=+x.toFixed(1),y=+y.toFixed(1),k===0?`<circle cx="${x}" cy="${y}" r="3.2"/>`:k===1?`<rect x="${x-3}" y="${y-3}" width="6" height="6"/>`:`<path d="M${x} ${y-4}L${x+4} ${y+3}L${x-4} ${y+3}Z"/>`);
+ svg.innerHTML=`<clipPath id="cp"><rect x="${p}" y="0" width="${w-p}" height="${h-p}"/></clipPath><g clip-path="url(#cp)">${ln(1,'style="stroke:var(--mut)"')}${ln(2,'stroke-dasharray="4 4"')}${ln(.5,'stroke-dasharray="4 4"')}</g>`
+  +`<g fill="var(--data)" fill-opacity=".75">`+ks.map(k=>m[k].map((v,i)=>mk(k,X(o[k][i]),Y(v))).join('')).join('')+`</g>`
+  +`<text x="${w/2-30}" y="${h-6}">observed</text><text x="0" y="12">model</text><text x="${p}" y="${h-p+16}">${fmt(a)}</text><text x="${w-48}" y="${h-p+16}">${fmt(b)}</text>`;}
+
+/* ---------- wiring ---------- */
+const slider=q=>`<label for="m-${q.id}">${q.l}<b>${num(S.met[q.id])} ${q.u}</b></label><input type="range" id="m-${q.id}" min="${q.lo}" max="${q.hi}" step="${q.st}" value="${S.met[q.id]}">`;
+function renderMet(){$('metc').innerHTML=MET.filter(q=>q.main).map(slider).join('');$('metx').innerHTML=MET.filter(q=>!q.main).map(slider).join('');}
+function renderAll(){$('pol').value=S.sp;renderMet();renderLab();renderTune();$('ensout').innerHTML='';resetSim();draw();
+ if(!$('lab').hidden)runTor();if(!$('obs').hidden)runObs();else RUN=null;}
+function route(){const h=(location.hash||'#transport').slice(1),t=['transport','lab','obs'].includes(h)?h:'transport';
+ for(const id of['transport','lab','obs'])$(id).hidden=id!==t;
+ document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+t));
+ if(t==='obs'&&!RUN)runObs();if(t==='lab'){derived();runTor();}if(t==='transport')draw();}
+let tq=0;const later=f=>{cancelAnimationFrame(tq);tq=requestAnimationFrame(f)};
+const restart=()=>{resetSim();draw();};
+
+$('pol').addEventListener('change',e=>{S.sp=e.target.value;renderAll();});
+$('torst').addEventListener('change',runTor);
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.id==='play'){play=!play;b.textContent=play?'Pause':'Play';}
+ else if(b.id==='reset')restart();
+ else if(b.id==='view'){showDep=!showDep;b.textContent=showDep?'Show air':'Show deposition';$('keyl').textContent=showDep?'Deposited so far':'Air concentration';$('sth').textContent=showDep?'Deposited at the stations so far':'Air at the stations now';draw();}
+ else if(b.id==='pdef'){Object.assign(S.p[S.sp],dflt(S.sp));renderLab();runTor();restart();$('ensout').innerHTML='';}
+ else if(b.id==='wxdef'){S.met=metDefault();$('ensout').innerHTML='';renderMet();restart();derived();runTor();}
+ else if(b.id==='ens'){b.textContent='Running…';setTimeout(()=>{runEns();b.textContent='Run uncertainty experiment';},30);}
+ else if(b.id==='tdef'){S.tune[S.sp]={E:1,k:SP[S.sp].P.find(q=>q.id===SP[S.sp].key).v};renderTune();runObs();}
+ else if(b.id==='reveal'){S.reveal=!S.reveal;drawObs();}
+ else if(b.id==='scen'){S.scen=!S.scen;runObs();}});
+document.addEventListener('input',e=>{const t=e.target,id=t.id,sp=SP[S.sp];
+ if(id.startsWith('m-')){const k=id.slice(2);S.met[k]=+t.value;$('ensout').innerHTML='';t.previousElementSibling.querySelector('b').textContent=`${num(S.met[k])} ${MET.find(q=>q.id===k).u}`;restart();derived();}
+ else if(id.startsWith('p-')){const q=sp.P.find(q=>q.id===id.slice(2));S.p[S.sp][q.id]=fromS(q,+t.value);t.previousElementSibling.querySelector('b').textContent=sci(S.p[S.sp][q.id]);$('props').value=propsText();$('ensout').innerHTML='';restart();derived();later(runTor);}
+ else if(id==='props'){for(const line of t.value.split('\n')){const mm=line.match(/^([^:!]+):\s*([-+0-9.eE]+)/);if(!mm)continue;const q=sp.P.find(q=>q.key===mm[1].trim()),v=+mm[2];if(q&&v>0)S.p[S.sp][q.id]=v;}
+  renderLab(true);$('ensout').innerHTML='';restart();later(runTor);}
+ else if(id==='t-E'){S.tune[S.sp].E=fromS(EQ,+t.value);t.previousElementSibling.querySelector('b').textContent='× '+fmt(S.tune[S.sp].E);later(runObs);}
+ else if(id==='t-k'){const q=sp.P.find(q=>q.id===sp.key);S.tune[S.sp].k=fromS(q,+t.value);t.previousElementSibling.querySelector('b').textContent=`${sci(S.tune[S.sp].k)} ${q.u.split(',')[0]}`;later(runObs);}});
+addEventListener('hashchange',route);
+const ro=new ResizeObserver(()=>{draw();drawObs();});ro.observe($('transport'));ro.observe($('obs'));
+
+function start(d){
+ const base={sp:'BaP',met:metDefault(),p:{},tune:{},reveal:false,scen:false};
+ for(const k in SP){base.p[k]=dflt(k);base.tune[k]={E:1,k:SP[k].P.find(q=>q.id===SP[k].key).v};}
+ S={...base,...(d&&d.sp?d:{})};
+ renderAll();route();requestAnimationFrame(loop);}
+window.claude?.hot?.snapshot?.(()=>S);
+const hot=window.claude?.hot;hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script>
+</body>
+</html>
