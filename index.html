@@ -97,7 +97,7 @@ svg text{font:13px system-ui,sans-serif;fill:var(--mut)}
 <main class="wrap">
 <section id="transport">
 <div class="task"><h2>Task 1</h2>
-<p>Set <b>Wind from</b> to 255° so the plume points at station B, and compare the station bars. Then set <b>Rain</b> to 2 mm/h and let the mass bars settle. Write down where most of the emitted mass ends up.</p></div>
+<p>Set <b>Wind from</b> to 255° so the plume points at station B, and compare the station bars. Then set <b>Rain</b> to 2 mm/h and wait until the model reaches steady state. Write down where most of the emitted mass ends up.</p></div>
 <div class="grid">
 <div class="mapcol">
 <canvas id="map" aria-label="Map of the pollution plume with the source and stations A, B and C"></canvas>
@@ -105,14 +105,14 @@ svg text{font:13px system-ui,sans-serif;fill:var(--mut)}
 </div>
 <div>
 <div id="metc"></div>
-<div class="row"><button id="view">Show deposition</button></div>
+<div class="row"><button id="view">Show deposition</button><button id="reset">Replay</button></div>
 <h3 id="sth">Air at the stations now</h3>
 <div class="bars" id="stnow"></div>
 <h3>Where the emitted mass went</h3>
 <div class="bars" id="budget" aria-live="polite"></div>
 <p class="note" id="clock"></p>
 <details><summary>More weather and emission</summary><div id="metx"></div>
-<div class="row"><button id="play">Pause</button><button id="reset">Restart</button></div></details>
+</details>
 </div>
 </div>
 <details><summary>Going further</summary><p>Compare the air map with the deposition map: rain takes the pollutant out of the air and puts it on the ground. Then switch between pollutants. For which one does most of the mass blow off the map, and what does that mean for a model that covers only one region?</p></details>
@@ -251,12 +251,14 @@ const wind=(s,dir)=>{const r=dir*Math.PI/180;return{u:-s*Math.sin(r),v:s*Math.co
 const metNow=()=>{const w=S.met;return{...wind(w.s,w.dir),K:w.K,rain:w.rain,T:w.T,E:SP[S.sp].E*w.Ef}};
 
 /* ---------- tab 1 ---------- */
-let M,play=true,showDep=false,days=0;
+let M,run=true,showDep=false,t=0,pAir=0,pEm=0;
 const cv=$('map'),cx=cv.getContext('2d'),off=document.createElement('canvas');off.width=NX;off.height=NY;
 const ox=off.getContext('2d'),img=ox.createImageData(NX,NY);
 const CM=[[255,255,255],[255,247,239],[255,197,154],[242,113,28],[179,54,10],[74,19,0]];
 const cmap=t=>{if(t<=0)return CM[0];t=Math.min(1,t)*(CM.length-2)+1;const i=Math.min(CM.length-2,Math.floor(t)),f=t-i;return CM[i].map((c,k)=>c+(CM[i+1][k]-c)*f)};
-function resetSim(){M=model(SP[S.sp],S.p[S.sp]);days=0;}
+function resetSim(){M=model(SP[S.sp],S.p[S.sp]);t=pAir=pEm=0;run=true;}
+const ft=s=>s<172800?Math.round(s/3600)+' h':(s/86400).toFixed(1)+' days';
+const airMass=()=>{let a=0;for(const v of M.C)a+=v;return a*V};
 function draw(){if(!M)return;
  const F=showDep?M.dep:M.C;let mx=0;for(const v of F)mx=Math.max(mx,v);
  for(let i=0;i<N;i++){const t=mx>0&&F[i]>0?1+Math.log10(F[i]/mx)/3:0,c=cmap(t);img.data.set([c[0],c[1],c[2],255],i*4);}
@@ -279,9 +281,11 @@ function draw(){if(!M)return;
  const E=M.emit||1,air=[...M.C].reduce((a,b)=>a+b,0)*V;
  const rows=[['Still in the air',air],['Dry deposited',M.dry],['Washed out by rain',M.wet],['Broken down chemically',M.chem],['Transported out of domain',M.out]];
  $('budget').innerHTML=rows.map(([l,v])=>`<div><span>${l}</span><i style="width:${(100*v/E).toFixed(1)}%"></i><span>${(100*v/E).toFixed(0)} %</span></div>`).join('');
- $('clock').textContent=`${days.toFixed(1)} days simulated since your last change, ${num(M.emit*1e-12)} kg emitted. The map leaves out the regional background of ${SP[S.sp].bg} ng/m³.`;
+ $('clock').innerHTML=`${run?`Running: ${ft(t)} since emissions began.`:`<b>Steady state after ${ft(t)}:</b> losses now balance emissions, so the map no longer changes.`} ${num(M.emit*1e-12)} kg emitted so far. The map leaves out the regional background of ${SP[S.sp].bg} ng/m³.`;
 }
-function loop(){if(play&&!$('transport').hidden){M.advance(7200,metNow());days+=1/12;draw();}requestAnimationFrame(loop);}
+/* model time per frame: the plume crosses the map in about 5 s. Stop once airborne mass grows by under 1 % of what is emitted. */
+function loop(){if(run&&!$('transport').hidden){const sec=Math.min(21600,Math.max(600,2e6/S.met.s/500));M.advance(sec,metNow());t+=sec;
+ const a=airMass(),g=(a-pAir)/(M.emit-pEm);pAir=a;pEm=M.emit;if(t>43200&&g<.01)run=false;draw();}requestAnimationFrame(loop);}
 
 /* ---------- tab 2 ---------- */
 const toS=(q,v)=>Math.log(v/q.lo)/Math.log(q.hi/q.lo)*1000,fromS=(q,s)=>q.lo*(q.hi/q.lo)**(s/1000);
@@ -382,8 +386,7 @@ const restart=()=>{resetSim();draw();};
 $('torst').addEventListener('change',runTor);
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.sp){if(b.dataset.sp!==S.sp){S.sp=b.dataset.sp;renderAll();}return;}
- if(b.id==='play'){play=!play;b.textContent=play?'Pause':'Play';}
- else if(b.id==='reset')restart();
+ if(b.id==='reset')restart();
  else if(b.id==='view'){showDep=!showDep;b.textContent=showDep?'Show air':'Show deposition';$('keyl').textContent=showDep?'Deposited so far':'Air concentration';$('sth').textContent=showDep?'Deposited at the stations so far':'Air at the stations now';draw();}
  else if(b.id==='pdef'){Object.assign(S.p[S.sp],dflt(S.sp));renderLab();runTor();restart();$('ensout').innerHTML='';}
  else if(b.id==='wxdef'){S.met=metDefault();$('ensout').innerHTML='';renderMet();restart();derived();runTor();}
