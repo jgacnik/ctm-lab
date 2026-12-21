@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Chemical transport model lab</title>
+<title>Interactive chemical transport model</title>
 <meta name="claude:search" content="An interactive teaching lab on how a chemical transport model works, laid out like a lab notebook with one task per tab. Students steer wind and rain over a live pollution plume map, find which lab-measured parameter matters most, then calibrate the model against synthetic station observations using bias, RMSE, correlation and FAC2. Covers mercury, benzo[a]pyrene and lead.">
 <style>
 :root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:light;--bg:#ffffff;--ink:#141414;--mut:#5c5c5c;--rule:#d9d9d9;--soft:#f4f4f4;--data:#d9480f}
@@ -17,10 +17,11 @@ h2{font-size:20px}h3{font-size:16px;margin:28px 0 8px}
 p{margin:0;text-wrap:pretty}
 .wrap{max-width:1180px;margin:auto;padding-inline:max(4vw,16px)}
 header{padding-top:clamp(18px,3vw,32px)}
-.top{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:center;justify-content:space-between}
 .bar{margin-top:16px;border-bottom:1px solid var(--rule)}
 .lede{color:var(--mut);max-width:68ch;margin-top:6px}
-.pol{display:flex;gap:8px;align-items:center;font-size:15px}
+.pol{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:18px;font-weight:600}
+.seg{display:inline-flex;flex-wrap:wrap}.seg button{border-radius:0;margin-left:-1px;font-weight:500}.seg button:first-child{border-radius:6px 0 0 6px;margin-left:0}.seg button:last-child{border-radius:0 6px 6px 0}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
 select{font:16px system-ui,sans-serif;min-height:44px;padding:6px 10px;border-radius:6px;border:1px solid var(--ink);background:var(--bg);color:var(--ink)}
 nav{display:flex;flex-wrap:wrap;gap:0 24px}
 nav a{color:var(--mut);text-decoration:none;font-weight:600;padding:12px 0 10px;border-bottom:2px solid transparent;margin-bottom:-1px;min-height:44px}
@@ -87,20 +88,20 @@ svg text{font:13px system-ui,sans-serif;fill:var(--mut)}
 </head>
 <body>
 <header><div class="wrap">
-<div class="top"><h1>Chemical transport model lab</h1>
-<label class="pol" for="pol">Pollutant <select id="pol"><option value="Hg">Mercury</option><option value="BaP">Benzo[a]pyrene</option><option value="Pb">Lead</option></select></label></div>
+<h1>Interactive chemical transport model</h1>
 <p class="lede">A small chemical transport model running in your browser. You have 30 minutes: do the task at the top of each tab, in order.</p>
+<div class="pol" role="group" aria-labelledby="polh"><span id="polh">Pollutant</span><span class="seg"><button data-sp="Hg">Mercury</button><button data-sp="BaP">Benzo[a]pyrene</button><button data-sp="Pb">Lead</button></span></div>
 <div class="bar"><nav id="tabs" aria-label="Tasks"><a href="#transport">1 Transport</a><a href="#lab">2 Lab values</a><a href="#obs">3 Observations</a></nav></div>
 </div></header>
 
 <main class="wrap">
 <section id="transport">
-<div class="task"><h2>Task 1 <span>· about 8 minutes</span></h2>
+<div class="task"><h2>Task 1</h2>
 <p>Set <b>Wind from</b> to 255° so the plume points at station B, and compare the station bars. Then set <b>Rain</b> to 2 mm/h and let the mass bars settle. Write down where most of the emitted mass ends up.</p></div>
 <div class="grid">
 <div class="mapcol">
 <canvas id="map" aria-label="Map of the pollution plume with the source and stations A, B and C"></canvas>
-<div class="key"><span id="keyl">Air concentration</span><span>1000× less</span><i></i><span>highest</span></div>
+<div class="key"><span><span id="keyl">Air concentration</span> (log scale)</span><span>low</span><i></i><span>high</span></div>
 </div>
 <div>
 <div id="metc"></div>
@@ -118,7 +119,7 @@ svg text{font:13px system-ui,sans-serif;fill:var(--mut)}
 </section>
 
 <section id="lab" hidden>
-<div class="task"><h2>Task 2 <span>· about 10 minutes</span></h2>
+<div class="task"><h2>Task 2</h2>
 <p>Which single parameter changes the result at station C the most? Is it a <span class="tag">lab</span> measurement, a <span class="tag">field</span> estimate or an <span class="tag">env</span> condition of the atmosphere? Then switch the station to A. Does the answer change?</p></div>
 <div class="wx"><span id="wx"></span><button id="wxdef">Use default weather</button></div>
 <h2>Which parameter matters at <select id="torst" aria-label="Station"><option>A</option><option>B</option><option selected>C</option></select>?</h2>
@@ -136,7 +137,7 @@ svg text{font:13px system-ui,sans-serif;fill:var(--mut)}
 </section>
 
 <section id="obs" hidden>
-<div class="task"><h2>Task 3 <span>· about 12 minutes</span></h2>
+<div class="task"><h2>Task 3</h2>
 <p>Move the two sliders until <b>NMB for A + B</b> is within ±10 %. Then press <b>Reveal station C</b>, a station you did not tune on. Does your model still fit there? Write down the NMB at C.</p></div>
 <p class="note" style="max-width:78ch;margin:0 0 20px">These 30 days have changing wind and rain. The observations are <b>synthetic</b>: a hidden "true" model made them, with measurement noise and some background our model leaves out. Real observations come from monitoring networks such as EMEP, stored in the EBAS database. Every parameter except the two sliders stays at its default.</p>
 <div class="grid">
@@ -276,7 +277,7 @@ function draw(){if(!M)return;
  $('stnow').innerHTML=ST.map((s,x)=>`<div><span>${s.n} · ${s.km} km</span><i style="width:${(100*vals[x]/vm).toFixed(1)}%"></i><span>${Math.round(100*vals[x]/vm)} %</span></div>`).join('')
   +`<p class="note">Share of the highest station. ${showDep?'Deposition':'Air concentration'} at ${ST.map((s,x)=>`${s.n}: ${fmt(vals[x])}`).join(', ')} ${showDep?'(relative units)':'ng/m³ above background'}.</p>`;
  const E=M.emit||1,air=[...M.C].reduce((a,b)=>a+b,0)*V;
- const rows=[['Still in the air',air],['Dry deposited',M.dry],['Washed out by rain',M.wet],['Broken down chemically',M.chem],['Blown off the map',M.out]];
+ const rows=[['Still in the air',air],['Dry deposited',M.dry],['Washed out by rain',M.wet],['Broken down chemically',M.chem],['Transported out of domain',M.out]];
  $('budget').innerHTML=rows.map(([l,v])=>`<div><span>${l}</span><i style="width:${(100*v/E).toFixed(1)}%"></i><span>${(100*v/E).toFixed(0)} %</span></div>`).join('');
  $('clock').textContent=`${days.toFixed(1)} days simulated since your last change, ${num(M.emit*1e-12)} kg emitted. The map leaves out the regional background of ${SP[S.sp].bg} ng/m³.`;
 }
@@ -369,7 +370,7 @@ function scatter(svg,m,o,rv){const w=Math.min(svg.clientWidth||300,420),h=w,p=36
 /* ---------- wiring ---------- */
 const slider=q=>`<label for="m-${q.id}">${q.l}<b>${num(S.met[q.id])} ${q.u}</b></label><input type="range" id="m-${q.id}" min="${q.lo}" max="${q.hi}" step="${q.st}" value="${S.met[q.id]}">`;
 function renderMet(){$('metc').innerHTML=MET.filter(q=>q.main).map(slider).join('');$('metx').innerHTML=MET.filter(q=>!q.main).map(slider).join('');}
-function renderAll(){$('pol').value=S.sp;renderMet();renderLab();renderTune();$('ensout').innerHTML='';resetSim();draw();
+function renderAll(){document.querySelectorAll('[data-sp]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sp===S.sp));renderMet();renderLab();renderTune();$('ensout').innerHTML='';resetSim();draw();
  if(!$('lab').hidden)runTor();if(!$('obs').hidden)runObs();else RUN=null;}
 function route(){const h=(location.hash||'#transport').slice(1),t=['transport','lab','obs'].includes(h)?h:'transport';
  for(const id of['transport','lab','obs'])$(id).hidden=id!==t;
@@ -378,9 +379,9 @@ function route(){const h=(location.hash||'#transport').slice(1),t=['transport','
 let tq=0;const later=f=>{cancelAnimationFrame(tq);tq=requestAnimationFrame(f)};
 const restart=()=>{resetSim();draw();};
 
-$('pol').addEventListener('change',e=>{S.sp=e.target.value;renderAll();});
 $('torst').addEventListener('change',runTor);
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.sp){if(b.dataset.sp!==S.sp){S.sp=b.dataset.sp;renderAll();}return;}
  if(b.id==='play'){play=!play;b.textContent=play?'Pause':'Play';}
  else if(b.id==='reset')restart();
  else if(b.id==='view'){showDep=!showDep;b.textContent=showDep?'Show air':'Show deposition';$('keyl').textContent=showDep?'Deposited so far':'Air concentration';$('sth').textContent=showDep?'Deposited at the stations so far':'Air at the stations now';draw();}
