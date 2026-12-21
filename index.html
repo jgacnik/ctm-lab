@@ -44,6 +44,8 @@ input[type=range]{width:100%;height:32px;accent-color:var(--ink)}
 button{font:600 15px system-ui,sans-serif;min-height:44px;padding:8px 16px;border-radius:6px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
 button.pri{background:var(--ink);color:var(--bg)}
 button:hover{background:var(--soft)}button.pri:hover{background:var(--ink);opacity:.88}
+button:disabled,button:disabled:hover{opacity:.45;cursor:not-allowed;background:var(--bg)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 :focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .note{font-size:14px;color:var(--mut);margin-top:8px}
@@ -97,34 +99,36 @@ svg text{font:13px system-ui,sans-serif;fill:var(--mut)}
 <main class="wrap">
 <section id="transport">
 <div class="task"><h2>Task 1</h2>
-<p>Set <b>Wind from</b> to 255° so the plume points at station B, and compare the station bars. Then set <b>Rain</b> to 2 mm/h and wait until the model reaches steady state. Write down where most of the emitted mass ends up.</p></div>
+<p>Set <b>Wind from</b> to 255° so the plume points at station B, and compare the station bars. Then set <b>Rain</b> to 2 mm/h and wait until the model reaches steady state. Write down where most of the emissions go, and what share of the emission rate that is.</p></div>
 <div class="grid">
 <div class="mapcol">
 <canvas id="map" aria-label="Map of the pollution plume with the source and stations A, B and C"></canvas>
-<div class="key"><span><span id="keyl">Air concentration</span> (log scale)</span><span>low</span><i></i><span>high</span></div>
+<div class="key"><span><span id="keyl">Air concentration</span> (log scale)</span><span id="klo"></span><i></i><span id="khi"></span></div>
 </div>
 <div>
 <div id="metc"></div>
 <div class="row"><button id="view">Show deposition</button><button id="reset">Replay</button></div>
 <h3 id="sth">Air at the stations now</h3>
 <div class="bars" id="stnow"></div>
-<h3>Where the emitted mass went</h3>
-<div class="bars" id="budget" aria-live="polite"></div>
-<p class="note" id="clock"></p>
+<h3>Where emissions go now</h3>
+<div class="bars" id="budget"></div>
+<p class="note">Each bar is a share of the current emission rate. At first most of it builds up in the air. At steady state the air stops filling up, even though emissions continue.</p>
+<p class="note" id="clock"></p><p class="sr" id="srmsg" aria-live="polite"></p>
 <details><summary>More weather and emission</summary><div id="metx"></div>
 </details>
 </div>
 </div>
-<details><summary>Going further</summary><p>Compare the air map with the deposition map: rain takes the pollutant out of the air and puts it on the ground. Then switch between pollutants. For which one does most of the mass blow off the map, and what does that mean for a model that covers only one region?</p></details>
+<details><summary>Going further</summary><p>Compare the air map with the deposition map: rain takes the pollutant out of the air and puts it on the ground. Then switch between pollutants. For which one does most of the mass leave the model domain, and what does that mean for a model that covers only one region?</p></details>
 </section>
 
 <section id="lab" hidden>
 <div class="task"><h2>Task 2</h2>
-<p>Which single parameter changes the result at station C the most? Is it a <span class="tag">lab</span> measurement, a <span class="tag">field</span> estimate or an <span class="tag">env</span> condition of the atmosphere? Then switch the station to A. Does the answer change?</p></div>
+<p>Which single parameter changes the result at station A the most? Is it a <span class="tag">lab</span> measurement, a <span class="tag">field</span> estimate or an <span class="tag">env</span> condition of the atmosphere? Open <b>Edit the parameter values yourself</b>, move that parameter to the top of its range and watch <b>Lifetime in the air</b>. What happens, and why?</p></div>
 <div class="wx"><span id="wx"></span><button id="wxdef">Use default weather</button></div>
-<h2>Which parameter matters at <select id="torst" aria-label="Station"><option>A</option><option>B</option><option selected>C</option></select>?</h2>
+<h2>Which parameter matters at <select id="torst" aria-label="Station"><option selected>A</option><option>B</option><option>C</option></select>?</h2>
 <p class="note">Each parameter goes to the low and then the high end of its measured range while the others stay at their defaults. The bars show how much the concentration at the station changes.</p>
 <div class="tor" id="tor"></div>
+<p class="note" id="torbase"></p>
 <div class="big" id="derived"></div>
 <details><summary>Edit the parameter values yourself</summary>
 <p class="note" id="fname"></p>
@@ -138,20 +142,21 @@ svg text{font:13px system-ui,sans-serif;fill:var(--mut)}
 
 <section id="obs" hidden>
 <div class="task"><h2>Task 3</h2>
-<p>Move the two sliders until <b>NMB for A + B</b> is within ±10 %. Then press <b>Reveal station C</b>, a station you did not tune on. Does your model still fit there? Write down the NMB at C.</p></div>
+<p>Move the two sliders until <b>NMB for A + B</b> is within ±10 %. That unlocks <b>Reveal station C</b>, a station you did not tune on. Does your model still fit there? Write down the NMB at C. Then press <b>Show −50 % emission scenario</b>. Why don't the concentrations fall by half?</p></div>
 <p class="note" style="max-width:78ch;margin:0 0 20px">These 30 days have changing wind and rain. The observations are <b>synthetic</b>: a hidden "true" model made them, with measurement noise and some background our model leaves out. Real observations come from monitoring networks such as EMEP, stored in the EBAS database. Every parameter except the two sliders stays at its default.</p>
 <div class="grid">
 <div>
 <div id="tunec"></div>
 <p class="readout" id="nmbnow" aria-live="polite"></p>
-<div class="row"><button id="reveal">Reveal station C</button><button id="tdef">Reset to defaults</button></div>
+<div class="row"><button id="reveal" disabled>Reveal station C</button><button id="tdef">Reset to defaults</button><button id="scen">Show −50 % emission scenario</button></div>
+<p class="note" id="scenout"></p>
 <p class="note" id="spnote"></p>
 </div>
 <div>
 <div class="scroll"><table>
 <thead><tr><th>Stations</th><th>NMB</th><th>r</th><th>FAC2</th><th>MB</th><th>RMSE</th></tr></thead>
 <tbody id="stats" aria-live="polite"></tbody></table></div>
-<p class="note">NMB: the bias as a percentage of the observed mean, where 0 is ideal. r: correlation, or how well the model follows the ups and downs (1 is perfect). FAC2: share of days where the model is within a factor of 2 of the observation. MB: mean bias, in ng/m³. RMSE: root mean square of the daily errors, in ng/m³, so large misses count extra.</p>
+<p class="note">NMB: the bias as a percentage of the observed mean, where 0 is ideal. Positive means the model predicts too much, negative too little. r: correlation, or how well the model follows the ups and downs (1 is perfect). FAC2: share of days where the model is within a factor of 2 of the observation. MB: mean bias, in ng/m³. RMSE: root mean square of the daily errors, in ng/m³, so large misses count extra.</p>
 </div>
 </div>
 <div class="charts">
@@ -159,8 +164,7 @@ svg text{font:13px system-ui,sans-serif;fill:var(--mut)}
 <div><svg id="sc" aria-label="Model versus observation scatter"></svg><p class="note">Daily means, log scale. Solid line 1:1, dashed lines factor of 2. Station A circles, B squares, C triangles.</p></div>
 </div>
 <details><summary>Going further</summary>
-<p>Find a second, different slider combination that also fits A + B within ±10 %. Does it fit C as well as your first one? When two settings fit equally well but disagree elsewhere, modellers call it equifinality. Which is more dangerous when you advise on cutting emissions: a model with high r but a large bias, or one that fits for the wrong reason? Then test a policy: what happens if emissions are halved?</p>
-<div class="row"><button id="scen">Show −50 % emission scenario</button></div><p id="scenout"></p></details>
+<p>Find a second, quite different slider combination that also fits A + B within ±10 %, and compare r at C for the two. When two settings fit equally well but disagree elsewhere, modellers call it equifinality. Why can two settings with the same bias follow the day-to-day ups and downs differently? Which is more dangerous when you advise on cutting emissions: a model with high r but a large bias, or one that fits for the wrong reason?</p></details>
 </section>
 </main>
 
@@ -217,7 +221,7 @@ let S;
 /* ---------- model ---------- */
 function model(sp,p){
  const C=new Float64Array(N),T=new Float64Array(N),dep=new Float64Array(N);
- const m={C,dep,emit:0,dry:0,wet:0,chem:0,out:0};
+ const m={C,dep,emit:0,dry:0,wet:0,chem:0,out:0,t:0,rate:null,steady:false};
  m.advance=(sec,met)=>{
   const k=sp.rates(p,met),kt=k.chem+k.dry+k.wet,a=1/DX,d=met.K/(DX*DX);
   const dt0=.9/((Math.abs(met.u)+Math.abs(met.v))/DX+4*d);
@@ -249,18 +253,28 @@ function model(sp,p){
 }
 const wind=(s,dir)=>{const r=dir*Math.PI/180;return{u:-s*Math.sin(r),v:s*Math.cos(r)}};
 const metNow=()=>{const w=S.met;return{...wind(w.s,w.dir),K:w.K,rain:w.rain,T:w.T,E:SP[S.sp].E*w.Ef}};
+/* one frame of model time (the plume crosses the map in about 5 s of animation); tabs 1 and 2 share it */
+const frameSec=()=>Math.min(21600,Math.max(600,2e6/S.met.s/500)),TMAX=30*86400;
+const stAt=m=>ST.map(s=>m.C[s.j*NX+s.i]);
+/* advance one frame and record each process as a share of this frame's emissions.
+   Steady once the air gains under 1 % of new emissions and every station that matters changes by under 0.2 %. */
+function step(m,met,sec){let a0=0;for(const v of m.C)a0+=v;const e0=m.emit,s0=stAt(m),r0=[m.dry,m.wet,m.chem,m.out];
+ m.advance(sec,met);m.t+=sec;let a1=0;for(const v of m.C)a1+=v;const de=m.emit-e0,s1=stAt(m),sm=Math.max(...s1);
+ m.rate=[(a1-a0)*V/de,(m.dry-r0[0])/de,(m.wet-r0[1])/de,(m.chem-r0[2])/de,(m.out-r0[3])/de];
+ return m.steady=m.t>43200&&m.rate[0]<.01&&s1.every((v,x)=>v<1e-3*sm||Math.abs(v-s0[x])<=.002*v);}
+const small=v=>v!==0&&Math.abs(v)<1e-4?v.toExponential(1):fmt(v);
 
 /* ---------- tab 1 ---------- */
-let M,run=true,showDep=false,t=0,pAir=0,pEm=0;
+let M,run=true,showDep=false;
 const cv=$('map'),cx=cv.getContext('2d'),off=document.createElement('canvas');off.width=NX;off.height=NY;
 const ox=off.getContext('2d'),img=ox.createImageData(NX,NY);
 const CM=[[255,255,255],[255,247,239],[255,197,154],[242,113,28],[179,54,10],[74,19,0]];
 const cmap=t=>{if(t<=0)return CM[0];t=Math.min(1,t)*(CM.length-2)+1;const i=Math.min(CM.length-2,Math.floor(t)),f=t-i;return CM[i].map((c,k)=>c+(CM[i+1][k]-c)*f)};
-function resetSim(){M=model(SP[S.sp],S.p[S.sp]);t=pAir=pEm=0;run=true;}
+function resetSim(){M=model(SP[S.sp],S.p[S.sp]);run=true;$('srmsg').textContent='';}
 const ft=s=>s<172800?Math.round(s/3600)+' h':(s/86400).toFixed(1)+' days';
-const airMass=()=>{let a=0;for(const v of M.C)a+=v;return a*V};
 function draw(){if(!M)return;
- const F=showDep?M.dep:M.C;let mx=0;for(const v of F)mx=Math.max(mx,v);
+ const F=showDep?M.dep:M.C,us=showDep?H:1;let mx=0;for(const v of F)mx=Math.max(mx,v);
+ $('klo').textContent=mx?small(mx*us/1000):'';$('khi').textContent=mx?small(mx*us)+(showDep?' ng/m²':' ng/m³'):'';
  for(let i=0;i<N;i++){const t=mx>0&&F[i]>0?1+Math.log10(F[i]/mx)/3:0,c=cmap(t);img.data.set([c[0],c[1],c[2],255],i*4);}
  ox.putImageData(img,0,0);
  const w=cv.clientWidth,dpr=devicePixelRatio||1;if(cv.width!==Math.round(w*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(w*dpr*2/3);}
@@ -275,17 +289,19 @@ function draw(){if(!M)return;
  cx.beginPath();cx.arc(ax+u*L/2,ay+v*L/2,3*dpr,0,7);cx.fillStyle=ink;cx.fill();
  cx.fillText(`wind ${S.met.s} m/s`,ax+1.4*sx,ay);
  cx.fillRect(NX*sx-12*sx,NY*sx-2*sx,10*sx,2*dpr);cx.fillText('200 km',NX*sx-12*sx,NY*sx-3*sx);
- const vals=ST.map(s=>F[s.j*NX+s.i]),vm=Math.max(...vals)||1;
- $('stnow').innerHTML=ST.map((s,x)=>`<div><span>${s.n} · ${s.km} km</span><i style="width:${(100*vals[x]/vm).toFixed(1)}%"></i><span>${Math.round(100*vals[x]/vm)} %</span></div>`).join('')
-  +`<p class="note">Share of the highest station. ${showDep?'Deposition':'Air concentration'} at ${ST.map((s,x)=>`${s.n}: ${fmt(vals[x])}`).join(', ')} ${showDep?'(relative units)':'ng/m³ above background'}.</p>`;
- const E=M.emit||1,air=[...M.C].reduce((a,b)=>a+b,0)*V;
- const rows=[['Still in the air',air],['Dry deposited',M.dry],['Washed out by rain',M.wet],['Broken down chemically',M.chem],['Transported out of domain',M.out]];
- $('budget').innerHTML=rows.map(([l,v])=>`<div><span>${l}</span><i style="width:${(100*v/E).toFixed(1)}%"></i><span>${(100*v/E).toFixed(0)} %</span></div>`).join('');
- $('clock').innerHTML=`${run?`Running: ${ft(t)} since emissions began.`:`<b>Steady state after ${ft(t)}:</b> losses now balance emissions, so the map no longer changes.`} ${num(M.emit*1e-12)} kg emitted so far. The map leaves out the regional background of ${SP[S.sp].bg} ng/m³.`;
+ const vals=ST.map(s=>F[s.j*NX+s.i]*us),vm=Math.max(...vals)||1;
+ $('stnow').innerHTML=ST.map((s,x)=>`<div><span>${s.n} · ${s.km} km</span><i style="width:${(100*vals[x]/vm).toFixed(1)}%"></i><span>${small(vals[x])}</span></div>`).join('')
+  +`<p class="note">${showDep?'Deposited so far, in ng/m²':'In ng/m³ above background'}. Bars are scaled to the highest station.</p>`;
+ const r=M.rate||[1,0,0,0,0];
+ const rows=[['Building up in the air',r[0]],['Dry deposited',r[1]],['Washed out by rain',r[2]],['Broken down chemically',r[3]],['Transported out of domain',r[4]]];
+ $('budget').innerHTML=rows.map(([l,v])=>{v=Math.max(0,v);return`<div><span>${l}</span><i style="width:${Math.min(100,100*v).toFixed(1)}%"></i><span>${(100*v).toFixed(0)} %</span></div>`}).join('');
+ $('clock').innerHTML=`${run?`Running: ${ft(M.t)} since emissions began.`:M.steady?`<b>Steady state after ${ft(M.t)}:</b> losses now balance emissions, so the map no longer changes.`:`<b>Stopped after ${ft(M.t)}</b>, before reaching steady state.`} ${num(M.emit*1e-12)} kg emitted so far. The map leaves out the regional background of ${SP[S.sp].bg} ng/m³.`;
 }
-/* model time per frame: the plume crosses the map in about 5 s. Stop once airborne mass grows by under 1 % of what is emitted. */
-function loop(){if(run&&!$('transport').hidden){const sec=Math.min(21600,Math.max(600,2e6/S.met.s/500));M.advance(sec,metNow());t+=sec;
- const a=airMass(),g=(a-pAir)/(M.emit-pEm);pAir=a;pEm=M.emit;if(t>43200&&g<.01)run=false;draw();}requestAnimationFrame(loop);}
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* with reduced motion, jump straight to the end of the run */
+function loop(){if(run&&!$('transport').hidden){const met=metNow(),sec=frameSec();
+ do{if(step(M,met,sec)||M.t>=TMAX){run=false;$('srmsg').textContent=`${M.steady?'Steady state':'Stopped'} after ${ft(M.t)}.`;}}while(RM&&run);
+ draw();}requestAnimationFrame(loop);}
 
 /* ---------- tab 2 ---------- */
 const toS=(q,v)=>Math.log(v/q.lo)/Math.log(q.hi/q.lo)*1000,fromS=(q,s)=>q.lo*(q.hi/q.lo)**(s/1000);
@@ -294,7 +310,7 @@ function propsText(){const sp=SP[S.sp],p=S.p[S.sp];
 function renderLab(keepText){const sp=SP[S.sp],p=S.p[S.sp];
  $('fname').textContent='Edit the text or move the sliders; each updates the other. The tags show where a value comes from: lab means measured in a laboratory, field means estimated from field campaigns, env means a condition of the atmosphere.';
  if(!keepText)$('props').value=propsText();
- $('psl').innerHTML=sp.P.map(q=>`<label for="p-${q.id}">${NAME[q.id]}<span class="tag">${q.s}</span><b>${sci(p[q.id])}</b></label><input type="range" id="p-${q.id}" min="0" max="1000" step="10" value="${toS(q,p[q.id])}" aria-describedby="d-${q.id}"><p class="desc" id="d-${q.id}">${DESC[q.id]}</p>`).join('')
+ $('psl').innerHTML=sp.P.map(q=>`<label for="p-${q.id}">${NAME[q.id]}<span class="tag">${q.s}</span><b>${sci(p[q.id])}</b></label><input type="range" id="p-${q.id}" min="0" max="1000" step="10" value="${toS(q,p[q.id])}" aria-valuetext="${sci(p[q.id])} ${q.u.split(',')[0]}" aria-describedby="d-${q.id}"><p class="desc" id="d-${q.id}">${DESC[q.id]}</p>`).join('')
   +`<div class="row"><button id="pdef">Reset to defaults</button></div>`;
  derived();}
 function derived(){const sp=SP[S.sp],p=S.p[S.sp],m=metNow(),k=sp.rates(p,m),kt=k.chem+k.dry+k.wet;
@@ -306,15 +322,18 @@ function derived(){const sp=SP[S.sp],p=S.p[S.sp],m=metNow(),k=sp.rates(p,m),kt=k
  const w=S.met,dm=metDefault(),isDef=MET.every(q=>w[q.id]===dm[q.id]);
  $('wx').textContent=`Weather from tab 1: wind from ${w.dir}° at ${w.s} m/s, rain ${w.rain} mm/h, ${w.T} °C${isDef?' (the defaults)':''}.`;
  $('wxdef').hidden=isDef;}
-function steady(p){const m=model(SP[S.sp],p);m.advance(4*86400,metNow());return ST.map(s=>m.C[s.j*NX+s.i]);}
+function steady(p){const m=model(SP[S.sp],p),met=metNow(),sec=frameSec();while(m.t<TMAX&&!step(m,met,sec));return stAt(m);}
 function pct(a,q){const s=[...a].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(q*s.length))];}
 function runEns(){const sp=SP[S.sp],p0=S.p[S.sp],res=[];let seed=rng(3);
  for(let r=0;r<100;r++){const p={...p0};for(const q of sp.P)if(q.s!=='env')p[q.id]=q.lo*(q.hi/q.lo)**seed();res.push(steady(p));}
  const nom=steady(p0),st=ST.map((s,x)=>{const a=res.map(r=>r[x]);return{s,m:pct(a,.5),lo:pct(a,.05),hi:pct(a,.95),n:nom[x]}});
- const mxr=Math.max(...st.map(o=>Math.log(o.hi/Math.max(o.lo,1e-30))));
- $('ensout').innerHTML=st.map(o=>{const r=o.hi/Math.max(o.lo,1e-30);return `<div><span>Station ${o.s.n} · ${o.s.km} km</span><i style="width:${(100*Math.log(r)/mxr).toFixed(1)}%"></i><span>× ${num(r)}</span></div>`}).join('')
-  +`<p class="note">Bars show how much the 100 runs disagree: the 95th percentile divided by the 5th. Median at A, B, C: ${st.map(o=>fmt(o.m)).join(', ')} ng/m³ (defaults give ${st.map(o=>fmt(o.n)).join(', ')}).</p>`;}
+ const tiny=1e-4*sp.bg,ok=o=>o.lo>tiny,anyBad=!st.every(ok);
+ const mxr=Math.max(1e-9,...st.filter(ok).map(o=>Math.log(o.hi/o.lo)));
+ $('ensout').innerHTML=st.map(o=>ok(o)?`<div><span>Station ${o.s.n} · ${o.s.km} km</span><i style="width:${(100*Math.log(o.hi/o.lo)/mxr).toFixed(1)}%"></i><span>× ${num(o.hi/o.lo)}</span></div>`:`<div><span>Station ${o.s.n} · ${o.s.km} km</span><i style="width:0"></i><span>too little</span></div>`).join('')
+  +`<p class="note">Bars show how much the 100 runs disagree: the 95th percentile divided by the 5th.${anyBad?' "Too little" means the station gets almost none of the plume in some runs, so the ratio means nothing.':''} Median at A, B, C: ${st.map(o=>small(o.m)).join(', ')} ng/m³ (defaults give ${st.map(o=>small(o.n)).join(', ')}).</p>`;}
 function runTor(){const sp=SP[S.sp],p0=S.p[S.sp],x=$('torst').value.charCodeAt(0)-65,n=steady(p0)[x];
+ if(!(n>1e-4*sp.bg)){$('tor').innerHTML='';$('torbase').textContent=`Station ${ST[x].n} gets almost none of the plume (${small(n)} ng/m³ above background), so percentage changes mean nothing here. Pick another station, or change the wind in tab 1.`;return;}
+ $('torbase').textContent=`Baseline at ${ST[x].n}: ${small(n)} ng/m³ above background.`;
  const rows=sp.P.map(q=>{const a=steady({...p0,[q.id]:q.lo})[x],b=steady({...p0,[q.id]:q.hi})[x];return{q,a:100*(a/n-1),b:100*(b/n-1)}});
  const mx=Math.max(10,...rows.flatMap(r=>[Math.abs(r.a),Math.abs(r.b)]));
  $('tor').innerHTML=rows.sort((r,s)=>Math.abs(s.b-s.a)-Math.abs(r.b-r.a)).map(r=>{const l=Math.min(r.a,r.b),h=Math.max(r.a,r.b);
@@ -326,7 +345,7 @@ const EP=(()=>{const r=rng(7),o=[];let dir=270;for(let d=0;d<33;d++){dir=270+.6*
  o.push({...wind(2.5+r()*6.5,dir),K:2e4,rain:r()<.35?.2+r()*2:0,T:10+6*Math.sin(d/5)+(r()-.5)*4});}return o})();
 function episode(k,p,Ef){const sp=SP[k],m=model(sp,p),out=ST.map(()=>[]);
  EP.forEach((w,d)=>{const a=m.advance(86400,{...w,E:sp.E*Ef});if(d>=3)a.forEach((v,x)=>out[x].push(v));});return out;}
-const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
+const avg=a=>a.reduce((x,y)=>x+y,0)/a.length,d1=v=>(Math.round(10*v)/10||0).toFixed(1);
 const OBS={};
 function obsFor(k){if(OBS[k])return OBS[k];const sp=SP[k],p=dflt(k);p[sp.key]*=sp.truth.k;
  const r=rng(11),g=()=>Math.sqrt(-2*Math.log(r()+1e-12))*Math.cos(2*Math.PI*r()),e=episode(k,p,sp.truth.E);
@@ -339,20 +358,23 @@ let RUN=null;
 const EQ={lo:.25,hi:4};
 function renderTune(){const sp=SP[S.sp],t=S.tune[S.sp],q=sp.P.find(q=>q.id===sp.key);
  $('tunec').innerHTML=`<h2>Calibrate</h2>
- <label for="t-E">Emission inventory<b>× ${fmt(t.E)}</b></label><input type="range" id="t-E" min="0" max="1000" step="10" value="${toS(EQ,t.E)}">
- <label for="t-k">${NAME[q.id]}<span class="tag">${q.s}</span><b>${sci(t.k)} ${q.u.split(',')[0]}</b></label><input type="range" id="t-k" min="0" max="1000" step="10" value="${toS(q,t.k)}">`;
+ <label for="t-E">Emission inventory<b>× ${fmt(t.E)}</b></label><input type="range" id="t-E" min="0" max="1000" step="10" value="${toS(EQ,t.E)}" aria-valuetext="× ${fmt(t.E)}">
+ <label for="t-k">${NAME[q.id]}<span class="tag">${q.s}</span><b>${sci(t.k)} ${q.u.split(',')[0]}</b></label><input type="range" id="t-k" min="0" max="1000" step="10" value="${toS(q,t.k)}" aria-valuetext="${sci(t.k)} ${q.u.split(',')[0]}">`;
  $('spnote').textContent=sp.note;}
 function runObs(){const sp=SP[S.sp],t=S.tune[S.sp],p={...dflt(S.sp),[sp.key]:t.k};
  const add=a=>a.map(r=>r.map(v=>v+sp.bg));
  RUN={m:add(episode(S.sp,p,t.E)),o:obsFor(S.sp),s:S.scen?add(episode(S.sp,p,t.E*.5)):null};drawObs();}
 function drawObs(){if(!RUN)return;const {m,o,s}=RUN,rv=S.reveal;
- const cal=stats([...m[0],...m[1]],[...o[0],...o[1]]),val=stats(m[2],o[2]),hit=Math.abs(cal[1])<=.1;
- const row=(l,a,h)=>`<tr><td>${l}</td><td class="${h?'hit':''}">${(100*a[1]).toFixed(0)} %${h?' on target':''}</td><td>${a[3].toFixed(2)}</td><td>${(100*a[4]).toFixed(0)} %</td><td>${fmt(a[0])}</td><td>${fmt(a[2])}</td></tr>`;
- $('stats').innerHTML=row('A + B (calibration)',cal,hit)+(rv?row('C (independent test)',val,Math.abs(val[1])<=.1):'<tr><td>C (independent test)</td><td colspan="5" style="text-align:left">hidden until you reveal it</td></tr>');
- $('nmbnow').innerHTML=`NMB for A + B<strong>${(100*cal[1]).toFixed(0)} %</strong>${hit?'<span class="on">On target: within ±10 %.</span>':'Target: within ±10 %.'}${rv?` C: <b>${(100*val[1]).toFixed(0)} %</b>.`:''}`;
- const rb=$('reveal');rb.textContent=rv?'Hide station C':'Reveal station C';rb.classList.toggle('pri',hit&&!rv);
+ const cal=stats([...m[0],...m[1]],[...o[0],...o[1]]),val=stats(m[2],o[2]);
+ const pc=v=>d1(100*v)+' %',on=v=>Math.abs(+(100*v).toFixed(1))<=10,hit=on(cal[1]);RUN.cal=cal;RUN.val=val;
+ const row=(l,a,h)=>`<tr><td>${l}</td><td class="${h?'hit':''}">${pc(a[1])}${h?' on target':''}</td><td>${a[3].toFixed(2)}</td><td>${(100*a[4]).toFixed(0)} %</td><td>${fmt(a[0])}</td><td>${fmt(a[2])}</td></tr>`;
+ $('stats').innerHTML=row('A + B (calibration)',cal,hit)+(rv?row('C (independent test)',val,on(val[1])):'<tr><td>C (independent test)</td><td colspan="5" style="text-align:left">hidden until you reveal it</td></tr>');
+ const rec=S.rec,t=S.tune[S.sp],moved=rec&&(t.E!==rec.E||t.k!==rec.k);
+ $('nmbnow').innerHTML=`NMB for A + B<strong>${pc(cal[1])}</strong>${hit?'<span class="on">On target: within ±10 %.</span>':rv?'Target: within ±10 %.':'Target: within ±10 %. Station C unlocks when you reach it.'}`
+  +(rec?`<span class="note" style="display:block">When you revealed C: A + B ${pc(rec.cal)}, C ${pc(rec.nmb)}, r at C ${rec.r.toFixed(2)}.${moved?' <b>You have changed the sliders since,</b> so C is no longer an independent test.':''}</span>`:'');
+ const rb=$('reveal');rb.hidden=rv;rb.disabled=!hit;rb.classList.toggle('pri',hit);
  $('scen').textContent=s?'Hide scenario':'Show −50 % emission scenario';
- $('scenout').innerHTML=s?'<b>Emissions halved:</b> mean concentration changes by '+ST.map((st,x)=>`${st.n} ${Math.round(100*(avg(s[x])/avg(m[x])-1))} %`).join(', ')+'. Why not −50 %?':'';
+ $('scenout').innerHTML=s?'<b>Emissions halved:</b> mean concentration changes by '+ST.map((st,x)=>`${st.n} ${d1(100*(avg(s[x])/avg(m[x])-1))} %`).join(', ')+'.':'';
  $('tsx').innerHTML=ST.map(st=>`<svg id="ts${st.n}" aria-label="Time series station ${st.n}"></svg>`).join('');
  ST.forEach((st,x)=>ts($('ts'+st.n),st,o[x],m[x],s&&s[x],x<2||rv));
  scatter($('sc'),m,o,rv);}
@@ -378,34 +400,34 @@ function renderAll(){document.querySelectorAll('[data-sp]').forEach(b=>b.setAttr
  if(!$('lab').hidden)runTor();if(!$('obs').hidden)runObs();else RUN=null;}
 function route(){const h=(location.hash||'#transport').slice(1),t=['transport','lab','obs'].includes(h)?h:'transport';
  for(const id of['transport','lab','obs'])$(id).hidden=id!==t;
- document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+t));
+ document.querySelectorAll('#tabs a').forEach(a=>a.getAttribute('href')==='#'+t?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  if(t==='obs'&&!RUN)runObs();if(t==='lab'){derived();runTor();}if(t==='transport')draw();}
 let tq=0;const later=f=>{cancelAnimationFrame(tq);tq=requestAnimationFrame(f)};
 const restart=()=>{resetSim();draw();};
 
 $('torst').addEventListener('change',runTor);
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
- if(b.dataset.sp){if(b.dataset.sp!==S.sp){S.sp=b.dataset.sp;renderAll();}return;}
+ if(b.dataset.sp){if(b.dataset.sp!==S.sp){S.sp=b.dataset.sp;S.reveal=false;S.rec=null;renderAll();}return;}
  if(b.id==='reset')restart();
  else if(b.id==='view'){showDep=!showDep;b.textContent=showDep?'Show air':'Show deposition';$('keyl').textContent=showDep?'Deposited so far':'Air concentration';$('sth').textContent=showDep?'Deposited at the stations so far':'Air at the stations now';draw();}
  else if(b.id==='pdef'){Object.assign(S.p[S.sp],dflt(S.sp));renderLab();runTor();restart();$('ensout').innerHTML='';}
  else if(b.id==='wxdef'){S.met=metDefault();$('ensout').innerHTML='';renderMet();restart();derived();runTor();}
  else if(b.id==='ens'){b.textContent='Running…';setTimeout(()=>{runEns();b.textContent='Run uncertainty experiment';},30);}
  else if(b.id==='tdef'){S.tune[S.sp]={E:1,k:SP[S.sp].P.find(q=>q.id===SP[S.sp].key).v};renderTune();runObs();}
- else if(b.id==='reveal'){S.reveal=!S.reveal;drawObs();}
+ else if(b.id==='reveal'&&RUN){const t=S.tune[S.sp];S.reveal=true;S.rec={E:t.E,k:t.k,cal:RUN.cal[1],nmb:RUN.val[1],r:RUN.val[3]};drawObs();}
  else if(b.id==='scen'){S.scen=!S.scen;runObs();}});
 document.addEventListener('input',e=>{const t=e.target,id=t.id,sp=SP[S.sp];
  if(id.startsWith('m-')){const k=id.slice(2);S.met[k]=+t.value;$('ensout').innerHTML='';t.previousElementSibling.querySelector('b').textContent=`${num(S.met[k])} ${MET.find(q=>q.id===k).u}`;restart();derived();}
- else if(id.startsWith('p-')){const q=sp.P.find(q=>q.id===id.slice(2));S.p[S.sp][q.id]=fromS(q,+t.value);t.previousElementSibling.querySelector('b').textContent=sci(S.p[S.sp][q.id]);$('props').value=propsText();$('ensout').innerHTML='';restart();derived();later(runTor);}
+ else if(id.startsWith('p-')){const q=sp.P.find(q=>q.id===id.slice(2));S.p[S.sp][q.id]=fromS(q,+t.value);t.previousElementSibling.querySelector('b').textContent=sci(S.p[S.sp][q.id]);t.setAttribute('aria-valuetext',`${sci(S.p[S.sp][q.id])} ${q.u.split(',')[0]}`);$('props').value=propsText();$('ensout').innerHTML='';restart();derived();later(runTor);}
  else if(id==='props'){for(const line of t.value.split('\n')){const mm=line.match(/^([^:!]+):\s*([-+0-9.eE]+)/);if(!mm)continue;const q=sp.P.find(q=>q.key===mm[1].trim()),v=+mm[2];if(q&&v>0)S.p[S.sp][q.id]=v;}
   renderLab(true);$('ensout').innerHTML='';restart();later(runTor);}
- else if(id==='t-E'){S.tune[S.sp].E=fromS(EQ,+t.value);t.previousElementSibling.querySelector('b').textContent='× '+fmt(S.tune[S.sp].E);later(runObs);}
- else if(id==='t-k'){const q=sp.P.find(q=>q.id===sp.key);S.tune[S.sp].k=fromS(q,+t.value);t.previousElementSibling.querySelector('b').textContent=`${sci(S.tune[S.sp].k)} ${q.u.split(',')[0]}`;later(runObs);}});
+ else if(id==='t-E'){S.tune[S.sp].E=fromS(EQ,+t.value);t.previousElementSibling.querySelector('b').textContent='× '+fmt(S.tune[S.sp].E);t.setAttribute('aria-valuetext','× '+fmt(S.tune[S.sp].E));later(runObs);}
+ else if(id==='t-k'){const q=sp.P.find(q=>q.id===sp.key);S.tune[S.sp].k=fromS(q,+t.value);t.previousElementSibling.querySelector('b').textContent=`${sci(S.tune[S.sp].k)} ${q.u.split(',')[0]}`;t.setAttribute('aria-valuetext',`${sci(S.tune[S.sp].k)} ${q.u.split(',')[0]}`);later(runObs);}});
 addEventListener('hashchange',route);
 const ro=new ResizeObserver(()=>{draw();drawObs();});ro.observe($('transport'));ro.observe($('obs'));
 
 function start(d){
- const base={sp:'BaP',met:metDefault(),p:{},tune:{},reveal:false,scen:false};
+ const base={sp:'BaP',met:metDefault(),p:{},tune:{},reveal:false,rec:null,scen:false};
  for(const k in SP){base.p[k]=dflt(k);base.tune[k]={E:1,k:SP[k].P.find(q=>q.id===SP[k].key).v};}
  S={...base,...(d&&d.sp?d:{})};
  renderAll();route();requestAnimationFrame(loop);}
