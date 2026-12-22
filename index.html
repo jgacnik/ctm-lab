@@ -129,11 +129,13 @@ svg text{font:13px system-ui,sans-serif;fill:var(--mut)}
 <p class="note">Each parameter goes to the low and then the high end of a plausible range, while the others stay at their defaults. The bars show how much the concentration at the station changes. We chose the ranges, and a wider range gives a longer bar.</p>
 <div class="tor" id="tor"></div>
 <p class="note" id="torbase"></p>
-<div class="big"><div id="own"></div><div id="derived" style="display:contents"></div></div>
 <details><summary>Edit the parameter values yourself</summary>
 <p class="note" id="fname"></p>
 <textarea id="props" spellcheck="false" aria-label="Editable property file"></textarea>
-<div id="psl"></div></details>
+<div class="grid">
+<div class="mapcol"><div class="big"><div id="own"></div><div id="derived" style="display:contents"></div></div></div>
+<div id="psl"></div>
+</div></details>
 <details><summary>Going further: measurement uncertainty</summary>
 <p>Your lab can afford one new measurement campaign. Which parameter should it measure more precisely to improve predictions at station A? Set <b>Rain</b> to 2 mm/h in task 1 and come back. Is the answer still the same? The experiment below runs the model 100 times, each time with the <span class="tag">lab</span> and <span class="tag">field</span> values drawn from their plausible ranges.</p>
 <div class="row"><button id="ens">Run uncertainty experiment</button></div>
